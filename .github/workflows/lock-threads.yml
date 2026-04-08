@@ -1,0 +1,37 @@
+# Reusable workflow for locking closed issues and pull requests after a period of inactivity.
+#
+# Prevents necroposting on closed threads by locking them. Callers provide only the event triggers...all configuration is owned by this workflow.
+#
+# Required caller permissions: `issues: write` and `pull-requests: write`. The lock job narrows these at the job level, but a reusable workflow can only narrow
+# the caller's ceiling, never expand it...so the caller must declare them at the workflow level.
+#
+name: "Lock Threads"
+
+on:
+  workflow_call:
+
+concurrency:
+  group: lock
+
+jobs:
+  lock:
+    name: "Lock inactive threads"
+
+    permissions:
+      issues: write
+      pull-requests: write
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Lock inactive issues and pull requests.
+        uses: dessant/lock-threads@v6
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          issue-inactive-days: "2"
+          exclude-any-issue-labels: "discussion"
+          issue-comment: "This issue is locked to prevent necroposting on closed issues. Please create a new issue for related support requests, bug reports, or feature suggestions."
+          issue-lock-reason: ""
+          pr-inactive-days: "7"
+          pr-comment: "This issue is locked to prevent necroposting on closed issues. Please create a new issue for related discussion, if needed."
+          pr-lock-reason: ""

@@ -1,0 +1,37 @@
+# Reusable workflow for closing stale issues and pull requests.
+#
+# Runs hourly and marks issues or PRs without recent activity as stale, closing them after a short grace period. Callers provide only the event triggers...all
+# configuration is owned by this workflow.
+#
+# Required caller permissions: `issues: write` and `pull-requests: write`. The stale job narrows these at the job level, but a reusable workflow can only narrow
+# the caller's ceiling, never expand it...so the caller must declare them at the workflow level.
+#
+name: "Close Stale Issues"
+
+on:
+  workflow_call:
+
+jobs:
+  stale:
+    name: "Autoclose stale issues"
+
+    permissions:
+      issues: write
+      pull-requests: write
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Autoclose stale issues.
+        uses: actions/stale@v10
+        with:
+          days-before-close: 2
+          days-before-stale: 4
+          exempt-issue-labels: "discussion,help wanted,long running"
+          exempt-pr-labels: "awaiting-approval,work-in-progress"
+          remove-stale-when-updated: true
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          stale-issue-label: "stale"
+          stale-issue-message: "This issue has been automatically marked as stale because it has not had recent activity. It will be closed if no further activity occurs. Thank you for your contributions."
+          stale-pr-label: "stale"
+          stale-pr-message: "This pull request has been automatically marked as stale because it has not had recent activity. It will be closed if no further activity occurs. Thank you for your contributions."

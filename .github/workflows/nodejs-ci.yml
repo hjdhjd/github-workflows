@@ -1,0 +1,91 @@
+# Reusable Node.js continuous integration and publishing workflow.
+#
+# Validates builds across LTS Node versions on every commit, and publishes to npm via OIDC trusted publishing on release events. Callers provide only the event
+# triggers...this workflow owns all build and publish logic, so fixes propagate to every consuming repository automatically.
+#
+# Required caller permissions: `contents: read` and `id-token: write`. The publish job narrows `id-token` to itself, but a reusable workflow can only narrow the
+# caller's ceiling, never expand it...so the caller must declare the union of permissions any job here might claim.
+#
+name: "Node.js CI"
+
+on:
+  workflow_call:
+
+jobs:
+
+  # Run a validation build on LTS versions of node.
+  build:
+    name: "Build package"
+
+    # Create the build matrix for all the environments we're validating against.
+    strategy:
+      matrix:
+        node-version: [ lts/-1, lts/* ]
+        os: [ ubuntu-latest ]
+
+    # Specify the environments we're going to build in.
+    runs-on: ${{ matrix.os }}
+
+    # Execute the build activities.
+    steps:
+      - name: Checkout the repository.
+        uses: actions/checkout@v6
+
+      - name: Setup the node ${{ matrix.node-version }} environment.
+        uses: actions/setup-node@v6
+        with:
+          cache: npm
+          node-version: ${{ matrix.node-version }}
+
+      - name: Build and install the package with a clean slate.
+        env:
+          CI: true
+          ESLINT_MAX_WARNINGS: 0
+        run: |
+          npm ci
+          npm run prepublishOnly
+
+  # Publish the release to the NPM registry.
+  publish-npm:
+    name: "Publish package"
+    needs: build
+
+    # Publish only if we've received a release event and the tag starts with "v" (aka v1.2.3).
+    if: github.event_name == 'release' && startsWith(github.ref, 'refs/tags/v')
+
+    # OIDC-related permissions for trusted publishing to NPMJS. Scoped at the job level so callers don't need to declare them.
+    permissions:
+      contents: read
+      id-token: write
+
+    # Specify the environment we're going to build in.
+    runs-on: ubuntu-latest
+
+    # Execute the build and publish activities.
+    steps:
+      - name: Checkout the repository.
+        uses: actions/checkout@v6
+
+      - name: Setup the node environment.
+        uses: actions/setup-node@v6
+        with:
+
+          # Cache the npm package store keyed on package-lock.json.
+          cache: npm
+
+          # Use the oldest node LTS version that we support.
+          node-version: lts/-1
+
+          # Use the NPM registry.
+          registry-url: "https://registry.npmjs.org/"
+
+      - name: Update npm (trusted publishing requires npm 11.5.1+, Node 22 LTS bundles 10.x).
+        # Node 22.22.2's bundled npm 10.9.7 has a broken module tree that prevents direct upgrades to newer npm versions. We first hop through 10.9.8 to repair the
+        # source install, then jump to the latest. See https://github.com/nodejs/node/issues/62425.
+        run: npm install -g npm@10.9.8 && npm install -g npm@latest
+
+      - name: Install the package with a clean slate.
+        run: npm ci
+
+      - name: Publish the package to NPM.
+        run: npm publish --access public --provenance
