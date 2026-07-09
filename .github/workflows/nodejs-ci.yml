@@ -80,9 +80,10 @@ jobs:
           registry-url: "https://registry.npmjs.org/"
 
       - name: Update npm (trusted publishing requires npm 11.5.1+, Node 22 LTS bundles 10.x).
-        # Node 22.22.2's bundled npm 10.9.7 has a broken module tree that prevents direct upgrades to newer npm versions. We first hop through 10.9.8 to repair the
-        # source install, then jump to the latest. See https://github.com/nodejs/node/issues/62425.
-        run: npm install -g npm@10.9.8 && npm install -g npm@latest
+        # Node 22 LTS bundles an npm 10.x with a broken module tree that prevents direct upgrades to newer npm versions. We first hop through 10.9.8 to repair the source
+        # install, then move to the npm 11 line rather than latest: npm 12.0.0 ships a provenance path that cannot resolve its own sigstore dependency, so
+        # "npm publish --provenance" crashes with MODULE_NOT_FOUND. See https://github.com/nodejs/node/issues/62425 and https://github.com/npm/cli/issues/9722.
+        run: npm install -g npm@10.9.8 && npm install -g npm@11
 
       - name: Install the package with a clean slate.
         run: npm ci
