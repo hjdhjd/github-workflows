@@ -1,0 +1,32 @@
+[
+  {
+    "blurb": "HomeKit integration for ComEd Hourly Pricing customers.",
+    "href": "https://github.com/hjdhjd/homebridge-comed-hourlypricing",
+    "title": "homebridge-comed-hourlypricing"
+  },
+  {
+    "blurb": "Hunter Hydrawise integration for HomeKit.",
+    "href": "https://github.com/hjdhjd/homebridge-hunter-hydrawise",
+    "title": "homebridge-hunter-hydrawise"
+  },
+  {
+    "blurb": "Chrome-based streaming server that delivers live TV from web sources to Channels DVR and Plex.",
+    "href": "https://github.com/hjdhjd/prismcast",
+    "title": "prismcast"
+  },
+  {
+    "blurb": "Ratgdo (non-myQ Liftmaster and Chamberlain) garage door and gate opener support for HomeKit",
+    "href": "https://github.com/hjdhjd/homebridge-ratgdo",
+    "title": "homebridge-ratgdo"
+  },
+  {
+    "blurb": "HomeKit integration for the UniFi Access ecosystem",
+    "href": "https://github.com/hjdhjd/homebridge-unifi-access",
+    "title": "homebridge-unifi-access"
+  },
+  {
+    "blurb": "Complete HomeKit integration for the entire UniFi Protect ecosystem",
+    "href": "https://github.com/hjdhjd/homebridge-unifi-protect",
+    "title": "homebridge-unifi-protect"
+  }
+]
