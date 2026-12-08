@@ -90,3 +90,23 @@ jobs:
 
       - name: Publish the package to NPM.
         run: npm publish --access public --provenance
+
+      - name: Wait for the registry to serve the published version.
+        # A publish can report success minutes before the registry lists the version, and a caller's jobs that install or download the package start as soon as this job
+        # ends. We ask the registry for the version itself and never for its tarball...a tarball requested before it exists keeps answering "not found" from the
+        # registry's cache for a while after it appears.
+        run: |
+          NAME=$(npm pkg get name | tr -d '"')
+          VERSION=$(npm pkg get version | tr -d '"')
+
+          for i in $(seq 1 120); do
+            if [ "$(npm view "${NAME}@${VERSION}" version --prefer-online 2>/dev/null)" = "${VERSION}" ]; then
+              echo "${NAME}@${VERSION} is on the registry."
+              exit 0
+            fi
+            echo "Waiting for ${NAME}@${VERSION} on the registry (attempt $i/120)..."
+            sleep 15
+          done
+
+          echo "::error::${NAME}@${VERSION} was not on the registry after 30 minutes."
+          exit 1
